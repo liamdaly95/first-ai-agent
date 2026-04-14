@@ -6,7 +6,7 @@ def write_file(working_directory, file_path, content):
         target_file = os.path.normpath(os.path.join(wd_abs, file_path))
         valid_target_file = os.path.commonpath([wd_abs, target_file]) == wd_abs
         if not valid_target_file:
-            return f'Error: Cannot read "{file_path}" as it is outside the permitted working directory'
+            return f'Error: Cannot write "{file_path}" as it is outside the permitted working directory'
         if os.path.isdir(target_file):
             return f'Error: Cannot write to "{file_path}" as it is a directory'
         os.makedirs(os.path.dirname(target_file), exist_ok=True)

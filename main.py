@@ -3,9 +3,14 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 import argparse
+from prompts import system_prompt
 
 def generate_content(client, messages, verbose):
-    response = client.models.generate_content(model = "gemini-2.5-flash", contents=messages)
+    response = client.models.generate_content(
+        model = "gemini-2.5-flash", 
+        contents=messages,
+        config=types.GenerateContentConfig(system_instruction=system_prompt, temperature=0)
+        )
     usage = response.usage_metadata
     if not usage:
         raise RuntimeError("cannot access response metadata likely due to failed API request")

@@ -1,4 +1,5 @@
 import os
+import sys
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -18,6 +19,8 @@ def generate_content(client: genai.Client, messages, verbose):
     if verbose:
         print(f"Prompt tokens: {usage.prompt_token_count}")
         print(f"Response tokens: {usage.candidates_token_count}")
+    for candidate in response.candidates:
+        messages.append(candidate.content)
     if response.function_calls:
         function_results = []
         for function_call in response.function_calls:
@@ -27,16 +30,17 @@ def generate_content(client: genai.Client, messages, verbose):
             function_response = function_call_result.parts[0].function_response
             if not function_response:
                 raise Exception(f"Error: no function_response returned")
-            response = function_response.response
-            if not response:
+            if not function_response.response:
                 raise Exception(f"Error: no response returned")
             function_results.append(function_call_result.parts[0])
             if verbose:
-                print(f"-> {response}")
+                print(f"-> {function_response.response}")
+        messages.append(types.Content(role="user", parts=function_results))
+        return False
     else:
         print("Response:")
         print(response.text)
-
+        return True
 
 def main():
     load_dotenv()
@@ -53,8 +57,13 @@ def main():
     if args.verbose:
         print(f"User prompt: {args.user_prompt}")
     messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]
+    for _ in range(20):
+        complete = generate_content(client, messages, args.verbose)
+        if complete:
+            return
+    print(f"Error: max number of iterations reached")
+    sys.exit(1)
 
-    generate_content(client, messages, args.verbose)
 
 if __name__ == "__main__":
     main()

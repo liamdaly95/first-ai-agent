@@ -4,7 +4,7 @@ from google import genai
 from google.genai import types
 import argparse
 from prompts import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 def generate_content(client: genai.Client, messages, verbose):
     response = client.models.generate_content(
@@ -19,8 +19,20 @@ def generate_content(client: genai.Client, messages, verbose):
         print(f"Prompt tokens: {usage.prompt_token_count}")
         print(f"Response tokens: {usage.candidates_token_count}")
     if response.function_calls:
+        function_results = []
         for function_call in response.function_calls:
-            print(f"Calling function: {function_call.name}({function_call.args})")
+            function_call_result = call_function(function_call, verbose)
+            if len(function_call_result.parts) == 0:
+                raise Exception(f"Error: no parts returned from function_call")
+            function_response = function_call_result.parts[0].function_response
+            if not function_response:
+                raise Exception(f"Error: no function_response returned")
+            response = function_response.response
+            if not response:
+                raise Exception(f"Error: no response returned")
+            function_results.append(function_call_result.parts[0])
+            if verbose:
+                print(f"-> {response}")
     else:
         print("Response:")
         print(response.text)
